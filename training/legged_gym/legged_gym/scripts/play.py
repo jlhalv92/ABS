@@ -60,6 +60,8 @@ def play(args):
     env_cfg.domain_rand.randomize_base_mass = True
     env_cfg.domain_rand.added_mass_range = [0, 0]
     env_cfg.domain_rand.randomize_timer_minus = 0.0
+    env_cfg.viewer.pos = [-5, 2, 20]
+    env_cfg.viewer.lookat = [2., 2, 0.]
 
     # prepare environment
     env, _ = task_registry.make_env(name=args.task, args=args, env_cfg=env_cfg)
@@ -83,18 +85,16 @@ def play(args):
     camera_direction = np.array(env_cfg.viewer.lookat) - np.array(env_cfg.viewer.pos)
     img_idx = 0
 
-    for i in range(20*int(env.max_episode_length)):
-        time.sleep(0.05)
+    for i in range(3*int(env.max_episode_length)):
         actions = policy(obs.detach())
+
         obs, _, rews, dones, infos = env.step(actions.detach())
         if RECORD_FRAMES:
             if i % 2:
                 filename = os.path.join(LEGGED_GYM_ROOT_DIR, 'logs', train_cfg.runner.experiment_name, 'exported', 'frames', f"{img_idx}.png")
                 env.gym.write_viewer_image_to_file(env.viewer, filename)
-                img_idx += 1 
-        if MOVE_CAMERA:
-            camera_position += camera_vel * env.dt
-            env.set_camera(camera_position, camera_position + camera_direction)
+                img_idx += 1
+  
 
 
 if __name__ == '__main__':

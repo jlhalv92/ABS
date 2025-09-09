@@ -160,6 +160,7 @@ class LeggedRobotPos(LeggedRobot):
                 self.position_targets[tbd_envs, 1:2] = self.env_origins[tbd_envs, 1:2] + _target_pos2
             self.position_targets[tbd_envs, 2] = self.env_origins[tbd_envs,2] + 0.5
 
+
             pos_diff = self.position_targets[tbd_envs] - self.root_states[tbd_envs, 0:3]
             self.heading_targets[tbd_envs, :] = wrap_to_pi(_target_heading + torch.atan2(pos_diff[:,1:2],pos_diff[:,0:1]))
 
@@ -227,6 +228,7 @@ class LeggedRobotPos(LeggedRobot):
                 _obj_type = _obj % (len(self.object_asset_list))
                 _radius_obj = self.object_size_list[_obj_type]
                 this_ray2d_obs = circle_ray_query(self.ray2d_x0, self.ray2d_y0, self.ray2d_thetas, self.obj_relpos[_obj][:,:2], radius=_radius_obj, min_=self.ray2d_range[0], max_=self.ray2d_range[1])
+
                 self.ray2d_obs = torch.minimum(self.ray2d_obs, this_ray2d_obs)
 
         self.obs_buf = torch.cat((  self.contact_filt.float() * 2 - 1.0, # 0:4
@@ -319,9 +321,9 @@ class LeggedRobotPos(LeggedRobot):
         xy_dif = self.position_targets[:,:2] - self.root_states[:, :2]
         xy_dif = xy_dif / (0.001 + torch.norm(xy_dif, dim=1).unsqueeze(1))
         good_dir = forward[:,0] * xy_dif[:,0] + forward[:,1] * xy_dif[:,1] > -0.25  # base orientation -> target
-        
+        max_velocity = 1.5 #4.5
         distance = torch.norm(self.position_targets[:, :2] - self.root_states[:, :2], dim=1)
-        _rew = self.base_lin_vel[:,0].clip(min=0.0) * good_dir * (distance>self.cfg.rewards.position_target_sigma_tight) / 4.5 \
+        _rew = self.base_lin_vel[:,0].clip(min=0.0) * good_dir * (distance>self.cfg.rewards.position_target_sigma_tight) / max_velocity \
                                             + 1.0 * (distance<self.cfg.rewards.position_target_sigma_tight)
         return _rew
 

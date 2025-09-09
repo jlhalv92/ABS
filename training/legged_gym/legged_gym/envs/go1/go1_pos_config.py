@@ -34,7 +34,8 @@ import numpy as np
 
 class Go1PosRoughCfg( LeggedRobotPosCfg ):
     class env(LeggedRobotPosCfg.env):
-        num_observations = 61
+        # num_observations = 61
+        num_observations = 100
         num_envs = 1280
         episode_length_s = 9 # episode length in seconds  # will be randomized in [s-minus, s]
 
@@ -136,16 +137,19 @@ class Go1PosRoughCfg( LeggedRobotPosCfg ):
     class sensors:
         class ray2d:
             enable = True
-            log2 = True
+            log2 = False
             min_dist = 0.1
-            max_dist = 6.0
-            theta_start = - np.pi/4
-            theta_end = np.pi/4 + 0.0001
-            theta_step = np.pi/20
-            x_0 = -0.05
+            max_dist = 5.0
+            # theta_start = - np.pi
+            # theta_end = np.pi + 0.0001
+            # theta_step = np.pi/20
+            theta_start = 0
+            theta_end = 2*np.pi
+            theta_step = 50
+            x_0 = 0.0 #-0.05
             y_0 = 0.0
             front_rear = False
-            illusion = True  # add illusion when there is noise
+            illusion = False  # add illusion when there is noise
             raycolor = (0,0.5,0.5)
         
         class depth_cam:

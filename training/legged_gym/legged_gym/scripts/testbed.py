@@ -201,8 +201,8 @@ def play(args):
     camera_vel = np.array([1., 1., 0.])
     camera_direction = np.array(env_cfg.viewer.lookat) - np.array(env_cfg.viewer.pos)
     img_idx = 0
-
-    ra_vf = nn.Sequential(nn.Linear(19,64),nn.ReLU(),nn.Linear(64,64),nn.ReLU(),nn.Linear(64,1), nn.Tanh())
+    in_features = 19 #58
+    ra_vf = nn.Sequential(nn.Linear(in_features,64),nn.ReLU(),nn.Linear(64,64),nn.ReLU(),nn.Linear(64,1), nn.Tanh())
     ra_vf.to('cuda')
     optimizer = torch.optim.SGD(ra_vf.parameters(), lr=0.002, momentum=0.0)
 
@@ -229,12 +229,18 @@ def play(args):
     standard_raobs_turn = torch.Tensor([[0,0,0,0,0,2.0, 0.5,5.8]+[2.0]*6+[0.0]*5]).to(env.device)
     ra_obs = standard_raobs_init.clone().repeat(env.num_envs,1)
 
+    #standard_raobs_init = torch.Tensor([[0,0,0,0,0,0,6.,0]+[0.,0.,0.,1.,1.,2.,1.,0.,0.,0.]*5]).to(env.device)
+    #standard_raobs_die = torch.Tensor([[5.,0,0,0,0,0,6.,0]+[-2.5]*50]).to(env.device)
+    #standard_raobs_turn = torch.Tensor([[0,0,0,0,0,2.0, 0.5,5.8]+[2.0]*30+[0.0]*20]).to(env.device)
+    #ra_obs = standard_raobs_init.clone().repeat(env.num_envs,1)
+
     collision = torch.zeros(env.num_envs).to(env.device).bool()
 
     queue_len = 1001
     batch_size = 200
     hindsight = 10
-    s_queue = torch.zeros((queue_len,env.num_envs,19), device = env.device, dtype=torch.float)
+    obs_size = 19 #58
+    s_queue = torch.zeros((queue_len,env.num_envs,obs_size), device = env.device, dtype=torch.float)
     g_queue = torch.zeros((queue_len,env.num_envs), device = env.device, dtype=torch.float)
     g_hs_queue = g_queue.clone()
     g_hs_span = torch.zeros((2,env.num_envs), device = env.device, dtype=torch.int) # start and end index of the latest finished episode
@@ -494,9 +500,12 @@ def play(args):
         
         # contact_forces refresh is before done-reset-obs so it is at "t-1"
         if one_trial: alive = torch.logical_and(alive, ~collision)
+        ray_obs_full =  obs[:,-len(env.ray2d_obs[0]):]
+        idx = [45, 46, 47, 48, 49, 0, 1, 2, 3, 4, 5]
+        ray_obs_front = torch.log2(ray_obs_full[:,idx])
 
-        ra_obs = torch.cat([env.base_lin_vel, env.base_ang_vel, obs[:,10:12], obs[:,-len(env.ray2d_obs[0]):]], dim=-1)
 
+        ra_obs = torch.cat([env.base_lin_vel, env.base_ang_vel, obs[:,10:12],ray_obs_front], dim=-1)
         if train_ra:
             ## ls <=0: reach target; gs >0: failure
             gs = collision.float() * 2 - 1  # 1 for collision, -1 for not collision

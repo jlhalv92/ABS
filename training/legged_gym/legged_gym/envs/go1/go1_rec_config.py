@@ -53,7 +53,7 @@ class Go1RecRoughCfg( LeggedRobotPosCfg ):
         class ranges:
             lin_vel_x = [-1.5, 1.5] # min max [m/s]
             lin_vel_y = [-0.3, 0.3]   # min max [m/s]
-            ang_vel_yaw = [-3., 3.]    # min max [rad/s]
+            ang_vel_yaw = [-2., 2.]    # min max [rad/s]
 
     class control( LeggedRobotPosCfg.control ):
         # PD Drive parameters:

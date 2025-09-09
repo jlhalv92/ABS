@@ -446,6 +446,7 @@ class LeggedRobot(BaseTask):
             self.root_states[env_ids, :3] += self.env_origins[env_ids]
         if self.cfg.domain_rand.randomize_yaw:  # yaw
             _yaw = torch.zeros_like(self.root_states[env_ids, 3]).uniform_(self.cfg.domain_rand.init_yaw_range[0], self.cfg.domain_rand.init_yaw_range[1])
+
         else:
             _yaw = torch.zeros_like(self.root_states[env_ids, 3])
         if self.cfg.domain_rand.randomize_roll:  # roll
@@ -622,8 +623,14 @@ class LeggedRobot(BaseTask):
         if self.cfg.sensors.ray2d.enable:
             self.ray2d_x0 = torch.ones(self.num_envs, 1, device=self.device) * self.cfg.sensors.ray2d.x_0
             self.ray2d_y0 = torch.ones(self.num_envs, 1, device=self.device) * self.cfg.sensors.ray2d.y_0
-            self.ray2d_thetas = torch.arange(start=self.cfg.sensors.ray2d.theta_start, end=self.cfg.sensors.ray2d.theta_end, 
-                                                step=self.cfg.sensors.ray2d.theta_step, device=self.device).repeat(self.num_envs, 1)
+            # self.ray2d_thetas = torch.arange(start=self.cfg.sensors.ray2d.theta_start, end=self.cfg.sensors.ray2d.theta_end,
+            #                                     step=self.cfg.sensors.ray2d.theta_step, device=self.device).repeat(self.num_envs, 1)
+
+            self.ray2d_thetas = torch.linspace(self.cfg.sensors.ray2d.theta_start,
+                                               self.cfg.sensors.ray2d.theta_end,
+                                               self.cfg.sensors.ray2d.theta_step + 1,
+                                               device=self.device)[:-1].repeat(self.num_envs, 1)
+
             if self.cfg.sensors.ray2d.front_rear:
                 self.ray2d_thetas = wrap_to_pi(torch.cat([self.ray2d_thetas, self.ray2d_thetas + np.pi], dim=-1))
             self.ray2d_range = (self.cfg.sensors.ray2d.min_dist, self.cfg.sensors.ray2d.max_dist)
